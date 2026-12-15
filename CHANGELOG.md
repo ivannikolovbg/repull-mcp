@@ -4,6 +4,10 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.15 — 2026-12-15
+
+Bundled spec refreshed with Airbnb promotion blackout dates (`blackoutDates` on promotion update and bulk `update`), the `status` filter on the promotions list, `Promotion.blackoutDates` / `blackoutQuota`, and per-reservation promotion lines. No tool changes.
+
 ## 0.2.14 — 2026-11-24
 
 tiket.com (read-only, like the Airbnb and Vrbo tools): `repull_list_tiket_properties` (properties, room types, rate plans and mapped listings), `repull_get_tiket_availability` and `repull_get_tiket_listing_pricing` (rates, rooms to sell and restrictions, read live from tiket.com), `repull_list_tiket_reservations` (bookings as tiket.com sent them; card details are never returned). `repull_list_reservations` documents `platform: 'tiket'`; `repull_create_connect_picker_session` documents `allowedProviders: ['tiket']`. Bundled spec refreshed with the tiket.com operations.
