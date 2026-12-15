@@ -4,6 +4,10 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.16 — 2026-12-15
+
+Bundled spec refreshed with `workspaceIds` on webhook create/update and `WebhookSubscription` (limit an endpoint to chosen workspaces, e.g. staging and production sub-workspaces). No tool changes.
+
 ## 0.2.15 — 2026-12-15
 
 Bundled spec refreshed with Airbnb promotion blackout dates (`blackoutDates` on promotion update and bulk `update`), the `status` filter on the promotions list, `Promotion.blackoutDates` / `blackoutQuota`, and per-reservation promotion lines. No tool changes.
