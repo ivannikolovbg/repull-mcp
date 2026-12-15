@@ -6,13 +6,13 @@
     "url": "https://github.com/ivannikolovbg/repull-mcp",
     "source": "github"
   },
-  "version": "0.2.16",
+  "version": "0.2.17",
   "websiteUrl": "https://repull.dev",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@repull/mcp",
-      "version": "0.2.16",
+      "version": "0.2.17",
       "transport": {
         "type": "stdio"
       },
