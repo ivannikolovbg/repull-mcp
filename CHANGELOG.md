@@ -4,6 +4,10 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.20 — 2026-12-16
+
+Bundled spec refreshed with Booking.com rooms: rename a room (`PATCH /v1/channels/booking/properties/{id}/rooms/{roomId}`) and list the names it can take (`GET …/rooms/{roomId}/names`), without touching prices or availability. No tool changes.
+
 ## 0.2.19 — 2026-12-16
 
 Bundled spec refreshed: `active` on `GET /v1/workspaces` no longer declares a schema default, so clients send it only when set (an `externalRef` lookup then also finds a deactivated workspace). No tool changes.
