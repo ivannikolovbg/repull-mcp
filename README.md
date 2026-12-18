@@ -2,7 +2,7 @@
 
 **A Model Context Protocol (MCP) server for the [Repull](https://repull.dev) API.** Lets Claude Desktop, Cursor, Cline, Continue, and any other MCP-compatible client read reservations, properties, listings, guests, and conversations across Airbnb, Booking.com, Vrbo and more channels, plus 14 PMS platforms — through one API key.
 
-> Read-mostly by default. Out of the box this server exposes read endpoints plus the "start a Connect flow" entry points — nothing that touches a live booking. Ten mutating tools (create/update a reservation, create/update a guest, send a guest a message, and — named explicitly only — answer Airbnb inquiries and booking requests) exist but are **off unless you opt in**, one scope at a time, via `REPULL_MCP_ENABLE_WRITES`. See [Write tools (opt-in)](#write-tools-opt-in) below. The rest of the mutating surface (cancel, push pricing, webhooks, etc.) still isn't exposed at all.
+> Read-mostly by default. Out of the box this server exposes read endpoints plus the "start a Connect flow" entry points — nothing that touches a live booking. Thirteen mutating tools (create/update a reservation, create/update a guest, send a guest a message, and — named explicitly only — answer Airbnb inquiries and booking requests, rename a Booking.com property, change a Booking.com room or a rate plan) exist but are **off unless you opt in**, one scope at a time, via `REPULL_MCP_ENABLE_WRITES`. See [Write tools (opt-in)](#write-tools-opt-in) below. The rest of the mutating surface (cancel, push pricing, webhooks, etc.) still isn't exposed at all.
 
 ## Why this server is built for agents
 
@@ -172,6 +172,9 @@ This repo ships a root [`.mcp.json`](./.mcp.json) conforming to the [Open Plugin
 | `repull_list_tiket_properties` | `GET /v1/channels/tiket/properties` | tiket.com properties with room types, rate plans and the listing each room is mapped to — the Hotel ID and room type codes the tiket tools take. |
 | `repull_get_tiket_availability` | `GET /v1/channels/tiket/availability` | Rates, rooms to sell and restrictions per night, room type and rate plan, read live from tiket.com. |
 | `repull_get_tiket_listing_pricing` | `GET /v1/channels/tiket/listings/{id}/pricing` | The same read for one Repull listing's tiket.com room. |
+| `repull_list_booking_rooms` | `GET /v1/channels/booking/properties/{id}/rooms` | A listing's Booking.com rooms and rate plans, with the `roomId` / `rateId` the Booking.com tools take. |
+| `repull_get_booking_room` | `GET /v1/channels/booking/properties/{id}/rooms/{roomId}` | A Booking.com room's max guests, adults, children and infants and its bathrooms, live from Booking.com. |
+| `repull_list_listing_rate_plans` | `GET /v1/listings/{id}/rate-plans` | A listing's Booking.com and Expedia rate plans — meal plan, cancellation policy, pricing type, rooms, `isCalendarPlan`. |
 | `repull_list_tiket_reservations` | `GET /v1/channels/tiket/reservations` | Bookings as tiket.com sent them, one row per room, with the Repull reservation each became. No card details. |
 | `repull_list_guests` | `GET /v1/guests` | Cursor-paginated list of guest profiles. |
 | `repull_get_guest` | `GET /v1/guests/{id}` | Single guest profile (contacts, flags, history). |
@@ -207,8 +210,11 @@ None of these register unless their scope is listed in `REPULL_MCP_ENABLE_WRITES
 | `repull_withdraw_special_offer` | `offers:withdraw` * | `DELETE /v1/conversations/{id}/special-offers/{offerId}` | Withdraw an offer the guest has not booked. |
 | `repull_accept_reservation_request` | `reservations:accept` * | `POST /v1/reservations/{id}/accept` | Accept a pending Airbnb booking request. Accepts `idempotency_key`. |
 | `repull_decline_reservation_request` | `reservations:decline` * | `POST /v1/reservations/{id}/decline` | Decline a pending Airbnb booking request with a reason and a message to the guest. Accepts `idempotency_key`. |
+| `repull_rename_booking_property` | `booking-properties:rename` * | `PATCH /v1/channels/booking/properties/{id}` | Change the property name guests see on Booking.com. Accepts `idempotency_key`. |
+| `repull_update_booking_room` | `booking-rooms:update` * | `PATCH /v1/channels/booking/properties/{id}/rooms/{roomId}` | Change a Booking.com room's name, occupancy (max guests, adults, children) and bathrooms. Accepts `idempotency_key`. |
+| `repull_update_listing_rate_plan` | `rate-plans:update` * | `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}` | Change a rate plan's name, meal plan, cancellation policy, active state or Booking.com pricing type (a pricing-type change removes its prices on Booking.com and needs `confirm: true`). Accepts `idempotency_key`. |
 
-\* **Explicit-only.** `*` / `all` does not enable these — they decide whether a booking happens and at what price, so each must be named in `REPULL_MCP_ENABLE_WRITES`.
+\* **Explicit-only.** `*` / `all` does not enable these — they decide whether a booking happens and at what price, or change what guests see and who can book on Booking.com, so each must be named in `REPULL_MCP_ENABLE_WRITES`.
 
 #### Not exposed on purpose
 
@@ -267,7 +273,7 @@ For anything unexpected, the `request_id` field is what support will ask for. Em
 
 The Repull API supports a full set of mutations — modify reservations, cancel, push pricing, send guest messages, manage webhooks, etc. We're adding mutating tools to this server one at a time, and every one of them ships **off by default**. An LLM that decides to "tidy up" a reservation calendar on its own is still not a good story — that's exactly why this stays opt-in instead of graduating to always-on once a tool exists.
 
-Ten write tools exist today (table above): `repull_create_reservation`, `repull_update_reservation`, `repull_create_guest`, `repull_update_guest`, `repull_send_conversation_message`, plus the explicit-only inquiry/booking-request tools `repull_preapprove_conversation`, `repull_send_special_offer`, `repull_withdraw_special_offer`, `repull_accept_reservation_request`, `repull_decline_reservation_request`. None of them register — they won't even appear in `tools/list` — unless you turn them on.
+Thirteen write tools exist today (table above): `repull_create_reservation`, `repull_update_reservation`, `repull_create_guest`, `repull_update_guest`, `repull_send_conversation_message`, plus the explicit-only inquiry/booking-request tools `repull_preapprove_conversation`, `repull_send_special_offer`, `repull_withdraw_special_offer`, `repull_accept_reservation_request`, `repull_decline_reservation_request` and the explicit-only Booking.com tools `repull_rename_booking_property`, `repull_update_booking_room`, `repull_update_listing_rate_plan`. None of them register — they won't even appear in `tools/list` — unless you turn them on.
 
 Set `REPULL_MCP_ENABLE_WRITES` to a comma-separated list of `domain:action` scopes:
 
@@ -275,20 +281,20 @@ Set `REPULL_MCP_ENABLE_WRITES` to a comma-separated list of `domain:action` scop
 REPULL_MCP_ENABLE_WRITES=reservations:create,messaging:send
 ```
 
-Valid scopes: `reservations:create`, `reservations:update`, `guests:create`, `guests:update`, `messaging:send`, and the explicit-only `inquiries:preapprove`, `offers:send`, `offers:withdraw`, `reservations:accept`, `reservations:decline`. Whitespace and case don't matter (`Reservations:Create` works). `*` or `all` turns on every write scope **except** the explicit-only ones — those answer inquiries and booking requests, so an existing `*` config never picks them up silently; name them alongside the wildcard (`all,reservations:accept`) if you want them. Prefer naming scopes explicitly in anything long-lived. An unrecognised scope is never silently accepted: it's logged as a warning to stderr (naming the scope and the valid list) and enables nothing.
+Valid scopes: `reservations:create`, `reservations:update`, `guests:create`, `guests:update`, `messaging:send`, and the explicit-only `inquiries:preapprove`, `offers:send`, `offers:withdraw`, `reservations:accept`, `reservations:decline`, `booking-properties:rename`, `booking-rooms:update`, `rate-plans:update`. Whitespace and case don't matter (`Reservations:Create` works). `*` or `all` turns on every write scope **except** the explicit-only ones — those answer inquiries and booking requests, so an existing `*` config never picks them up silently; name them alongside the wildcard (`all,reservations:accept`) if you want them. Prefer naming scopes explicitly in anything long-lived. An unrecognised scope is never silently accepted: it's logged as a warning to stderr (naming the scope and the valid list) and enables nothing.
 
 The server logs what it did at startup — check stderr:
 
 ```
-[@repull/mcp] REPULL_MCP_ENABLE_WRITES not set — server is read-only (35 tools). Set it to a comma-separated list of reservations:create, reservations:update, guests:create, guests:update, messaging:send, inquiries:preapprove, offers:send, offers:withdraw, reservations:accept, reservations:decline to enable mutating tools.
-[@repull/mcp] connected (base=https://api.repull.dev). 35 tools registered.
+[@repull/mcp] REPULL_MCP_ENABLE_WRITES not set — server is read-only (38 tools). Set it to a comma-separated list of reservations:create, reservations:update, guests:create, guests:update, messaging:send, inquiries:preapprove, offers:send, offers:withdraw, reservations:accept, reservations:decline, booking-properties:rename, booking-rooms:update, rate-plans:update to enable mutating tools.
+[@repull/mcp] connected (base=https://api.repull.dev). 38 tools registered.
 ```
 
 or, with scopes enabled:
 
 ```
-[@repull/mcp] write scopes enabled: messaging:send, reservations:create (2 of 9 write tool(s) registered).
-[@repull/mcp] connected (base=https://api.repull.dev). 37 tools registered.
+[@repull/mcp] write scopes enabled: messaging:send, reservations:create (2 of 13 write tool(s) registered).
+[@repull/mcp] connected (base=https://api.repull.dev). 40 tools registered.
 ```
 
 If your use case needs the rest of the Repull mutation surface today (cancel, pricing, webhooks, etc.), use the [Repull SDK](https://repull.dev/docs) directly — it covers every endpoint.

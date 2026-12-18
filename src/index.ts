@@ -33,7 +33,7 @@ import { resolvePath, TOOL_PATHS } from "./openapi-paths.js";
 import { DOCS_HOME, LLMS_FULL_URL, LLMS_INDEX_URL, filterDocs, parseDocIndex, sectionsForSlug } from "./repull-docs.js";
 
 const PACKAGE_NAME = "@repull/mcp";
-const PACKAGE_VERSION = "0.2.22";
+const PACKAGE_VERSION = "0.2.23";
 
 /** Where the public OpenAPI spec lives. */
 const OPENAPI_URL = "https://api.repull.dev/openapi.json";
@@ -132,6 +132,9 @@ export const WRITE_SCOPE_TOOLS = {
   "offers:withdraw": "repull_withdraw_special_offer",
   "reservations:accept": "repull_accept_reservation_request",
   "reservations:decline": "repull_decline_reservation_request",
+  "booking-properties:rename": "repull_rename_booking_property",
+  "booking-rooms:update": "repull_update_booking_room",
+  "rate-plans:update": "repull_update_listing_rate_plan",
 } as const satisfies Record<string, string>;
 
 export type WriteScope = keyof typeof WRITE_SCOPE_TOOLS;
@@ -152,6 +155,9 @@ export const EXPLICIT_ONLY_WRITE_SCOPES: ReadonlySet<WriteScope> = new Set<Write
   "offers:withdraw",
   "reservations:accept",
   "reservations:decline",
+  "booking-properties:rename",
+  "booking-rooms:update",
+  "rate-plans:update",
 ]);
 
 /** Tokens that mean "enable every write scope", checked case-insensitively. */
@@ -269,7 +275,7 @@ function summarizeOpenApi(spec: Record<string, unknown>, opts: { tag?: string | 
 // ---------------------------------------------------------------------------
 
 /** Discovery + introspection + read + connect + studio tools — always registered. */
-const READ_ONLY_TOOL_COUNT = 35;
+const READ_ONLY_TOOL_COUNT = 38;
 
 async function main(): Promise<void> {
   const apiKey = getApiKey();
@@ -1404,6 +1410,95 @@ export function registerReadTools(server: McpServer, client: RepullClient): void
     }
   );
 
+  // Booking.com rooms and rate plans — reads. The matching writes (rename a
+  // property, change a room's occupancy/bathrooms, change a rate plan) are
+  // explicit-only write scopes in registerWriteTools().
+  server.registerTool(
+    "repull_list_booking_rooms",
+    {
+      title: "List a listing's Booking.com rooms",
+      description:
+        "Every Booking.com room of the property a Repull listing is on, with its rate plans and the " +
+        "Booking.com `roomId` / `rateId` the other Booking.com tools take. A listing with no active " +
+        "Booking.com mapping answers 404.",
+      inputSchema: {
+        id: z.string().describe("Repull listing id (numeric string), not a Booking.com hotel id."),
+        hotel_id: z.string().optional().describe(
+          "Booking.com hotel id — only when the listing is published under more than one property."
+        ),
+      },
+    },
+    async ({ id, ...query }) => {
+      try {
+        return jsonText(
+          await client.get(resolvePath(TOOL_PATHS.repull_list_booking_rooms, { id }), { query: compact(query) })
+        );
+      } catch (err) {
+        return errorText(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "repull_get_booking_room",
+    {
+      title: "Get a Booking.com room's occupancy and bathrooms",
+      description:
+        "A Booking.com room's max guests, adults, children and infants and its bathrooms, read live " +
+        "from Booking.com. Get `room_id` from `repull_list_booking_rooms`.",
+      inputSchema: {
+        id: z.string().describe("Repull listing id (numeric string), not a Booking.com hotel id."),
+        room_id: z.string().describe("Booking.com room id, from `repull_list_booking_rooms`."),
+        hotel_id: z.string().optional().describe(
+          "Booking.com hotel id — only when the listing is published under more than one property."
+        ),
+      },
+    },
+    async ({ id, room_id, ...query }) => {
+      try {
+        return jsonText(
+          await client.get(resolvePath(TOOL_PATHS.repull_get_booking_room, { id, roomId: room_id }), {
+            query: compact(query),
+          })
+        );
+      } catch (err) {
+        return errorText(err);
+      }
+    }
+  );
+
+  server.registerTool(
+    "repull_list_listing_rate_plans",
+    {
+      title: "List a listing's rate plans",
+      description:
+        "The listing's Booking.com and Expedia rate plans: name, derived/standalone, meal plan, " +
+        "cancellation policy, pricing type, the rooms each is sold on, and `isCalendarPlan` (the plan " +
+        "the listing calendar prices). The `id` (e.g. `booking:70596571`) is what " +
+        "`repull_update_listing_rate_plan` takes and what reservations carry in `financials.ratePlan.id`. " +
+        "Airbnb and Vrbo have no rate plans.",
+      inputSchema: {
+        id: z.string().describe("Repull listing id (numeric string)."),
+        channel: z.enum(["booking", "expedia"]).optional().describe("Only this channel's plans."),
+        status: z.enum(["active", "inactive", "all"]).optional().describe("Default `active`."),
+        propertyId: z.string().optional().describe(
+          "Booking.com Hotel ID — only when the listing has a room on several Booking.com properties."
+        ),
+      },
+    },
+    async ({ id, ...query }) => {
+      try {
+        return jsonText(
+          await client.get(resolvePath(TOOL_PATHS.repull_list_listing_rate_plans, { id }), {
+            query: compact(query),
+          })
+        );
+      } catch (err) {
+        return errorText(err);
+      }
+    }
+  );
+
   // ---- Guests ------------------------------------------------------------
   server.registerTool(
     "repull_list_guests",
@@ -2021,6 +2116,184 @@ export function registerWriteTools(
               body: { reason, message },
               idempotencyKey: idempotency_key,
             })
+          );
+        } catch (err) {
+          return errorText(err);
+        }
+      }
+    );
+  }
+
+  if (enabledScopes.has("booking-properties:rename")) {
+    server.registerTool(
+      "repull_rename_booking_property",
+      {
+        title: "Rename a Booking.com property",
+        description:
+          "Change the property name guests see on Booking.com. Only the name is sent — never rooms, " +
+          "prices or availability. 3–255 characters, no emoji, none of `| < >`, not all capitals " +
+          "(`422 invalid_params`). Booking.com's own refusal comes back as `422 booking_rejected`. " +
+          "Sending the current name changes nothing (`changed: false`). Confirm the new name with the user first.",
+        inputSchema: {
+          id: z.string().describe("Repull listing id (numeric string); the property is the one this listing is on."),
+          name: z.string().min(3).max(255).describe("The new property name."),
+          hotel_id: z.string().optional().describe(
+            "Booking.com hotel id — required when the listing is on several properties (else `409 ambiguous_booking_mapping`)."
+          ),
+          idempotency_key: idempotencyKeySchema,
+        },
+      },
+      async ({ id, name, hotel_id, idempotency_key }) => {
+        try {
+          return jsonText(
+            await client.patch(resolvePath(TOOL_PATHS.repull_rename_booking_property, { id }), {
+              query: compact({ hotel_id }),
+              body: { name },
+              idempotencyKey: idempotency_key,
+            })
+          );
+        } catch (err) {
+          return errorText(err);
+        }
+      }
+    );
+  }
+
+  if (enabledScopes.has("booking-rooms:update")) {
+    server.registerTool(
+      "repull_update_booking_room",
+      {
+        title: "Change a Booking.com room: name, occupancy, bathrooms",
+        description:
+          "Change a Booking.com room's name (by `name` or `unitNameId`, optionally with `unitTypeId`), its " +
+          "occupancy (`maxGuests`, `maxAdults`, `maxChildren` — adults and children at most guests) and its " +
+          "bathrooms (`bathrooms` as a count, or `bathroomDetails` as the exact list). Send any combination; " +
+          "prices, availability and restrictions are never sent. The room is read back and the answer is " +
+          "what Booking.com now holds. Read the room first with `repull_get_booking_room` and confirm the " +
+          "change with the user — occupancy decides who can book.",
+        inputSchema: {
+          id: z.string().describe("Repull listing id (numeric string), not a Booking.com hotel id."),
+          room_id: z.string().describe("Booking.com room id, from `repull_list_booking_rooms`."),
+          hotel_id: z.string().optional().describe(
+            "Booking.com hotel id — only when the listing is published under more than one property."
+          ),
+          name: z.string().optional().describe("Exact text of a Booking.com unit name (case-insensitive)."),
+          unitNameId: z.number().int().optional().describe("Booking.com unit name id."),
+          unitTypeId: z.number().int().optional().describe("Change the unit type too; needs a name of that type."),
+          maxGuests: z.number().int().min(1).max(100).optional().describe("Max guests in the room."),
+          maxAdults: z.number().int().min(1).max(100).optional().describe("Max adults, at most max guests."),
+          maxChildren: z.number().int().min(0).max(100).optional().describe("Max children (3-17), at most max guests."),
+          bathrooms: z.number().int().min(0).max(20).optional().describe(
+            "How many bathrooms; existing ones are kept, private ones added or the last ones removed. Send this or `bathroomDetails`."
+          ),
+          bathroomDetails: z
+            .array(
+              z.object({
+                type: z.enum(["private", "shared"]),
+                location: z
+                  .enum([
+                    "ensuite",
+                    "next_door",
+                    "down_the_hall",
+                    "opposite_the_room",
+                    "in_the_hallway",
+                    "other",
+                    "inside_the_unit",
+                  ])
+                  .nullable()
+                  .optional(),
+              })
+            )
+            .max(20)
+            .optional()
+            .describe("The room's bathrooms, exactly (replaces what Booking.com has; `[]` removes them all)."),
+          idempotency_key: idempotencyKeySchema,
+        },
+      },
+      async ({ id, room_id, hotel_id, idempotency_key, ...body }) => {
+        const fields = compact(body as Record<string, unknown>);
+        if (Object.keys(fields).length === 0) {
+          return errorText(
+            new Error("Pass at least one of `name`, `unitNameId`, `maxGuests`, `maxAdults`, `maxChildren`, `bathrooms`, `bathroomDetails`.")
+          );
+        }
+        try {
+          return jsonText(
+            await client.patch(resolvePath(TOOL_PATHS.repull_update_booking_room, { id, roomId: room_id }), {
+              query: compact({ hotel_id }),
+              body: fields,
+              idempotencyKey: idempotency_key,
+            })
+          );
+        } catch (err) {
+          return errorText(err);
+        }
+      }
+    );
+  }
+
+  if (enabledScopes.has("rate-plans:update")) {
+    server.registerTool(
+      "repull_update_listing_rate_plan",
+      {
+        title: "Update a rate plan",
+        description:
+          "Change a listing's rate plan: `name`, `mealPlan`, `cancellationPolicy`, `active`, or its Booking.com " +
+          "pricing type (`pricingType`: standard, rlo, obp, los; `maxOccupancy` with rlo). Send only what changes. " +
+          "CHANGING THE PRICING TYPE REMOVES THE PLAN'S PRICES ON BOOKING.COM for every room-rate that changes " +
+          "type: it needs `confirm: true` (else `422 confirmation_required` and nothing is sent), and the prices " +
+          "must be sent again afterwards. Confirm with the user first. Get `rate_plan_id` from `repull_list_listing_rate_plans`.",
+        inputSchema: {
+          id: z.string().describe("Repull listing id (numeric string)."),
+          rate_plan_id: z.string().describe("Rate plan id, e.g. `booking:70596571`, from `repull_list_listing_rate_plans`."),
+          propertyId: z.string().optional().describe(
+            "Booking.com Hotel ID — only when the listing has a room on several Booking.com properties."
+          ),
+          name: z.string().max(100).optional().describe("New plan name."),
+          mealPlan: z
+            .enum([
+              "none",
+              "breakfast",
+              "half_board",
+              "full_board",
+              "all_inclusive",
+              "lunch",
+              "dinner",
+              "breakfast_and_lunch",
+              "lunch_and_dinner",
+            ])
+            .optional()
+            .describe("Meal plan, applied on every room the plan is sold on."),
+          cancellationPolicy: z
+            .enum(["free_cancellation", "flexible", "moderate", "strict", "super_strict_30", "super_strict_60", "non_refundable"])
+            .optional()
+            .describe("Cancellation policy, applied on every room the plan is sold on."),
+          active: z.boolean().optional().describe("`false` deactivates the plan, `true` reactivates it."),
+          pricingType: z.enum(["standard", "rlo", "obp", "los"]).optional().describe(
+            "Booking.com pricing type for every room-rate of the plan. Removes the existing prices of each room-rate that changes type."
+          ),
+          maxOccupancy: z.number().int().min(1).optional().describe(
+            "With `pricingType: rlo` only: the occupancy the single price is for (default the room's max adults)."
+          ),
+          confirm: z.boolean().optional().describe(
+            "Required as true with a `pricingType` that changes a room-rate: accepts that Booking.com removes its prices."
+          ),
+          idempotency_key: idempotencyKeySchema,
+        },
+      },
+      async ({ id, rate_plan_id, propertyId, idempotency_key, ...body }) => {
+        const fields = compact(body as Record<string, unknown>);
+        if (Object.keys(fields).length === 0) {
+          return errorText(
+            new Error("Pass at least one of `name`, `mealPlan`, `cancellationPolicy`, `active`, `pricingType`.")
+          );
+        }
+        try {
+          return jsonText(
+            await client.patch(
+              resolvePath(TOOL_PATHS.repull_update_listing_rate_plan, { id, ratePlanId: rate_plan_id }),
+              { query: compact({ propertyId }), body: fields, idempotencyKey: idempotency_key }
+            )
           );
         } catch (err) {
           return errorText(err);

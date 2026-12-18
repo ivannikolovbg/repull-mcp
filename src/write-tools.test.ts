@@ -117,6 +117,9 @@ describe("parseWriteScopes", () => {
         "offers:withdraw",
         "reservations:accept",
         "reservations:decline",
+        "booking-properties:rename",
+        "booking-rooms:update",
+        "rate-plans:update",
       ].sort()
     );
     const { enabled } = parseWriteScopes("*");
