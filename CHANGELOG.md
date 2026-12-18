@@ -4,6 +4,12 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.23 — 2026-12-18
+
+Bundled spec refreshed with the Booking.com setup endpoints (vanio-repull-api#916): rename a property, a room's occupancy and bathrooms, a rate plan's pricing type, the new `create-property` fields and listing content `occupancy.maxAdults`/`maxChildren`/`bathroomDetails` and `policies.booking.advanceBooking`.
+
+New tools. Reads, always on: `repull_list_booking_rooms` (`GET /v1/channels/booking/properties/{id}/rooms`), `repull_get_booking_room` (`GET …/rooms/{roomId}` — occupancy and bathrooms, live from Booking.com), `repull_list_listing_rate_plans` (`GET /v1/listings/{id}/rate-plans`). Writes, explicit-only scopes (`*`/`all` does not enable them): `repull_rename_booking_property` (`booking-properties:rename`, `PATCH /v1/channels/booking/properties/{id}`), `repull_update_booking_room` (`booking-rooms:update`, `PATCH …/rooms/{roomId}` — name, occupancy, bathrooms), `repull_update_listing_rate_plan` (`rate-plans:update`, `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}` — name, meal plan, cancellation policy, active, pricing type with `confirm`).
+
 ## 0.2.22 — 2026-12-18
 
 Bundled spec refreshed. Booking.com host profile: read and set the host profile, photo, host messages and languages spoken, on one property or all (vanio-repull-api#912) — `GET`/`PUT /v1/channels/booking/properties/{id}/host-profile`, `PUT`/`DELETE …/host-profile/photo`, `PUT /v1/channels/booking/host-profile`. No tool changes.

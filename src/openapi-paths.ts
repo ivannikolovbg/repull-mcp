@@ -113,6 +113,12 @@ export const TOOL_PATHS = {
   repull_list_vrbo_listing_permits: "/v1/channels/vrbo/listings/{id}/permits",
   repull_list_vrbo_listing_safety_disclosures:
     "/v1/channels/vrbo/listings/{id}/safety-disclosures",
+  repull_list_booking_rooms: "/v1/channels/booking/properties/{id}/rooms",
+  repull_get_booking_room: "/v1/channels/booking/properties/{id}/rooms/{roomId}",
+  repull_list_listing_rate_plans: "/v1/listings/{id}/rate-plans",
+  repull_rename_booking_property: "/v1/channels/booking/properties/{id}",
+  repull_update_booking_room: "/v1/channels/booking/properties/{id}/rooms/{roomId}",
+  repull_update_listing_rate_plan: "/v1/listings/{id}/rate-plans/{ratePlanId}",
   repull_list_guests: "/v1/guests",
   repull_get_guest: "/v1/guests/{id}",
   repull_create_guest: "/v1/guests",
