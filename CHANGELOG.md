@@ -4,6 +4,10 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.22 — 2026-12-18
+
+Bundled spec refreshed. Booking.com host profile: read and set the host profile, photo, host messages and languages spoken, on one property or all (vanio-repull-api#912) — `GET`/`PUT /v1/channels/booking/properties/{id}/host-profile`, `PUT`/`DELETE …/host-profile/photo`, `PUT /v1/channels/booking/host-profile`. No tool changes.
+
 ## 0.2.21 — 2026-12-16
 
 Bundled spec refreshed. Webhooks: `workspaceScope` (`all` | `attached`) — send events only to attached workspaces, e.g. to keep staging and production apart. An attached endpoint with no workspaces receives nothing. Also includes the Airbnb checkout-guide update and house-rules request fields. No tool changes.
