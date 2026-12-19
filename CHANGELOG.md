@@ -4,6 +4,12 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.24 — 2026-12-19
+
+Bundled spec refreshed with the unified availability and rates API (vanio-repull-api#887): `GET /v1/availability` (one call across listings, with `listing_ids`, `source=channel`, `room_level`, `include`, `hotel_id`, `channel`), `GET /v1/availability/{propertyId}/jobs/{jobId}`, `GET`/`PUT /v1/listings/{id}/base-rates`, the rate-plan write on `PUT /v1/availability/{id}` (`ratePlanId`, `occupancyPrices`, arrival/advance restrictions, `closed`, `verify`, `currency`, `channels: ["vrbo"]`), `items[]` on `PATCH /v1/availability/batch` and `occupancyRules` on `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}`. The unified availability read gains `storedWindow`, `dataFreshness` and `fullStayRequired`. Reviews carry `replyStatus`/`replyStatusAt` (vanio-repull-api#925, #927).
+
+Newly deprecated on the API (they keep working; see https://repull.dev/docs/channel-endpoints-migration): `GET`/`PUT /v1/channels/booking/availability`, `GET /v1/channels/airbnb/reservations`, `GET /v1/channels/airbnb/listings/{id}/availability`, `GET`/`PUT /v1/channels/vrbo/listings/{id}/availability` and `GET`/`PUT /v1/channels/vrbo/listings/{id}/rates`. `repull_get_vrbo_listing_rates` still reads the deprecated Vrbo rates endpoint, which keeps working. No tool changes.
+
 ## 0.2.23 — 2026-12-18
 
 Bundled spec refreshed with the Booking.com setup endpoints (vanio-repull-api#916): rename a property, a room's occupancy and bathrooms, a rate plan's pricing type, the new `create-property` fields and listing content `occupancy.maxAdults`/`maxChildren`/`bathroomDetails` and `policies.booking.advanceBooking`.
