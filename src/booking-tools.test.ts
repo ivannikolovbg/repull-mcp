@@ -1,5 +1,5 @@
 /**
- * Booking.com room / property / rate-plan tools (vanio-repull-api#916).
+ * Booking.com room / property / rate-plan tools.
  * Reads are always on; the three writes are explicit-only scopes — the
  * `*` / `all` wildcard never turns them on, because they change what guests
  * see (property name), who can book (room occupancy) and what a stay costs

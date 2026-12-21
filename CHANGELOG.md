@@ -6,19 +6,19 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## 0.2.24 — 2026-12-19
 
-Bundled spec refreshed with the unified availability and rates API (vanio-repull-api#887): `GET /v1/availability` (one call across listings, with `listing_ids`, `source=channel`, `room_level`, `include`, `hotel_id`, `channel`), `GET /v1/availability/{propertyId}/jobs/{jobId}`, `GET`/`PUT /v1/listings/{id}/base-rates`, the rate-plan write on `PUT /v1/availability/{id}` (`ratePlanId`, `occupancyPrices`, arrival/advance restrictions, `closed`, `verify`, `currency`, `channels: ["vrbo"]`), `items[]` on `PATCH /v1/availability/batch` and `occupancyRules` on `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}`. The unified availability read gains `storedWindow`, `dataFreshness` and `fullStayRequired`. Reviews carry `replyStatus`/`replyStatusAt` (vanio-repull-api#925, #927).
+Bundled spec refreshed with the unified availability and rates API: `GET /v1/availability` (one call across listings, with `listing_ids`, `source=channel`, `room_level`, `include`, `hotel_id`, `channel`), `GET /v1/availability/{propertyId}/jobs/{jobId}`, `GET`/`PUT /v1/listings/{id}/base-rates`, the rate-plan write on `PUT /v1/availability/{id}` (`ratePlanId`, `occupancyPrices`, arrival/advance restrictions, `closed`, `verify`, `currency`, `channels: ["vrbo"]`), `items[]` on `PATCH /v1/availability/batch` and `occupancyRules` on `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}`. The unified availability read gains `storedWindow`, `dataFreshness` and `fullStayRequired`. Reviews carry `replyStatus`/`replyStatusAt`.
 
 Newly deprecated on the API (they keep working; see https://repull.dev/docs/channel-endpoints-migration): `GET`/`PUT /v1/channels/booking/availability`, `GET /v1/channels/airbnb/reservations`, `GET /v1/channels/airbnb/listings/{id}/availability`, `GET`/`PUT /v1/channels/vrbo/listings/{id}/availability` and `GET`/`PUT /v1/channels/vrbo/listings/{id}/rates`. `repull_get_vrbo_listing_rates` still reads the deprecated Vrbo rates endpoint, which keeps working. No tool changes.
 
 ## 0.2.23 — 2026-12-18
 
-Bundled spec refreshed with the Booking.com setup endpoints (vanio-repull-api#916): rename a property, a room's occupancy and bathrooms, a rate plan's pricing type, the new `create-property` fields and listing content `occupancy.maxAdults`/`maxChildren`/`bathroomDetails` and `policies.booking.advanceBooking`.
+Bundled spec refreshed with the Booking.com setup endpoints: rename a property, a room's occupancy and bathrooms, a rate plan's pricing type, the new `create-property` fields and listing content `occupancy.maxAdults`/`maxChildren`/`bathroomDetails` and `policies.booking.advanceBooking`.
 
 New tools. Reads, always on: `repull_list_booking_rooms` (`GET /v1/channels/booking/properties/{id}/rooms`), `repull_get_booking_room` (`GET …/rooms/{roomId}` — occupancy and bathrooms, live from Booking.com), `repull_list_listing_rate_plans` (`GET /v1/listings/{id}/rate-plans`). Writes, explicit-only scopes (`*`/`all` does not enable them): `repull_rename_booking_property` (`booking-properties:rename`, `PATCH /v1/channels/booking/properties/{id}`), `repull_update_booking_room` (`booking-rooms:update`, `PATCH …/rooms/{roomId}` — name, occupancy, bathrooms), `repull_update_listing_rate_plan` (`rate-plans:update`, `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}` — name, meal plan, cancellation policy, active, pricing type with `confirm`).
 
 ## 0.2.22 — 2026-12-18
 
-Bundled spec refreshed. Booking.com host profile: read and set the host profile, photo, host messages and languages spoken, on one property or all (vanio-repull-api#912) — `GET`/`PUT /v1/channels/booking/properties/{id}/host-profile`, `PUT`/`DELETE …/host-profile/photo`, `PUT /v1/channels/booking/host-profile`. No tool changes.
+Bundled spec refreshed. Booking.com host profile: read and set the host profile, photo, host messages and languages spoken, on one property or all — `GET`/`PUT /v1/channels/booking/properties/{id}/host-profile`, `PUT`/`DELETE …/host-profile/photo`, `PUT /v1/channels/booking/host-profile`. No tool changes.
 
 ## 0.2.21 — 2026-12-16
 
