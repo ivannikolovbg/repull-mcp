@@ -1,5 +1,7 @@
 # @repull/mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ivannikolovbg-repull-mcp-014c214d/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ivannikolovbg-repull-mcp-014c214d)
+
 **A Model Context Protocol (MCP) server for the [Repull](https://repull.dev) API.** Lets Claude Desktop, Cursor, Cline, Continue, and any other MCP-compatible client read reservations, properties, listings, guests, and conversations across Airbnb, Booking.com, Vrbo and more channels, plus 14 PMS platforms — through one API key.
 
 > Read-mostly by default. Out of the box this server exposes read endpoints plus the "start a Connect flow" entry points — nothing that touches a live booking. Thirteen mutating tools (create/update a reservation, create/update a guest, send a guest a message, and — named explicitly only — answer Airbnb inquiries and booking requests, rename a Booking.com property, change a Booking.com room or a rate plan) exist but are **off unless you opt in**, one scope at a time, via `REPULL_MCP_ENABLE_WRITES`. See [Write tools (opt-in)](#write-tools-opt-in) below. The rest of the mutating surface (cancel, push pricing, webhooks, etc.) still isn't exposed at all.
