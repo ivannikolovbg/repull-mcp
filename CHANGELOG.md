@@ -4,6 +4,21 @@ All notable changes to `@repull/mcp` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.2.25 — 2026-12-29
+
+Bundled spec refreshed with everything the API gained since 0.2.24. No tool changes; existing tools keep working.
+
+Highlights from Dec 28-29:
+
+- Seasonal rule groups: save a set of seasonal pricing rules once and reuse it across listings (`/v1/pricing/seasonal-rule-groups`), and apply or remove them on a listing (`PUT /v1/listings/{id}/pricing`).
+- `PUT /v1/availability/{propertyId}` accepts an `operations[]` list (several changes in one request) and channel-scoped changes.
+- Booking.com: claim several hotels in one `POST /v1/connect/booking/verify` request; refresh a listing from Booking.com (`POST /v1/listings/{id}/pull/booking`).
+- Expedia: turn Rate Auto-Renewal off or on (`PUT`/`PATCH /v1/channels/expedia/listings/{id}/connectivity`), promotions, and Expedia versions of the invalid-card and guest-misconduct reports.
+- `airbnbStanding` on listings and Airbnb connections, guest `reputation` on reservations and inquiries, `roomAccessibilityFeatures` on Airbnb rooms, and host payout before and after on Airbnb alterations.
+- Type changes: `Transaction.reservationId`/`listingId` and `promotionId` are strings.
+
+Also since 0.2.24: Airbnb Seamless Entry and listing optimization, Booking.com listing details, photos, rooms and quality, listing settings and quality, reservation virtual cards, channel login health and transaction refresh.
+
 ## 0.2.24 — 2026-12-19
 
 Bundled spec refreshed with the unified availability and rates API: `GET /v1/availability` (one call across listings, with `listing_ids`, `source=channel`, `room_level`, `include`, `hotel_id`, `channel`), `GET /v1/availability/{propertyId}/jobs/{jobId}`, `GET`/`PUT /v1/listings/{id}/base-rates`, the rate-plan write on `PUT /v1/availability/{id}` (`ratePlanId`, `occupancyPrices`, arrival/advance restrictions, `closed`, `verify`, `currency`, `channels: ["vrbo"]`), `items[]` on `PATCH /v1/availability/batch` and `occupancyRules` on `PATCH /v1/listings/{id}/rate-plans/{ratePlanId}`. The unified availability read gains `storedWindow`, `dataFreshness` and `fullStayRequired`. Reviews carry `replyStatus`/`replyStatusAt`.
